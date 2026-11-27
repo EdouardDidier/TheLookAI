@@ -3,6 +3,7 @@ locals {
     dbt          = "dbt, run as a Cloud Run Job"
     streamlit    = "Streamlit app on Cloud Run"
     orchestrator = "Cloud Composer environment"
+    reporting    = "Weekly analysis, Cloud Run Job"
   }
 }
 
@@ -48,3 +49,21 @@ resource "google_service_account_iam_member" "orchestrator_acts_as_dbt" {
   member             = "serviceAccount:${google_service_account.sa["orchestrator"].email}"
 }
 
+# Reporting permissions
+resource "google_project_iam_member" "reporting_bq_jobs" {
+  project = var.project_id
+  role    = "roles/bigquery.jobUser"
+  member  = "serviceAccount:${google_service_account.sa["reporting"].email}"
+}
+
+resource "google_service_account_iam_member" "orchestrator_acts_as_reporting" {
+  service_account_id = google_service_account.sa["reporting"].name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.sa["orchestrator"].email}"
+}
+
+resource "google_project_iam_member" "reporting_vertex" {
+  project = var.project_id
+  role    = "roles/aiplatform.user"
+  member  = "serviceAccount:${google_service_account.sa["reporting"].email}"
+}

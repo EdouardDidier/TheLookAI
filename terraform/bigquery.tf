@@ -56,11 +56,23 @@ resource "google_bigquery_dataset_iam_member" "analytics_streamlit_viewer" {
   member     = "serviceAccount:${google_service_account.sa["streamlit"].email}"
 }
 
-# Define permissions for reports dataset: Streamlit reads
+resource "google_bigquery_dataset_iam_member" "analytics_reporting_viewer" {
+  dataset_id = google_bigquery_dataset.analytics.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = "serviceAccount:${google_service_account.sa["reporting"].email}"
+}
+
+# Define permissions for reports dataset: Reportings writes / Streamlit reads
 resource "google_bigquery_dataset_iam_member" "reports_streamlit_viewer" {
   dataset_id = google_bigquery_dataset.reports.dataset_id
   role       = "roles/bigquery.dataViewer"
   member     = "serviceAccount:${google_service_account.sa["streamlit"].email}"
+}
+
+resource "google_bigquery_dataset_iam_member" "reports_reporting_editor" {
+  dataset_id = google_bigquery_dataset.reports.dataset_id
+  role       = "roles/bigquery.dataEditor"
+  member     = "serviceAccount:${google_service_account.sa["reporting"].email}"
 }
 
 # The orchestrator runs BigQuery jobs for the raw loads

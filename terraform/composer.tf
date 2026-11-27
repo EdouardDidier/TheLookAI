@@ -29,6 +29,7 @@ resource "google_composer_environment" "airflow" {
       env_variables = {
         DBT_REGION  = var.region
         DBT_JOB     = google_cloud_run_v2_job.dbt.name
+        REPORT_JOB  = google_cloud_run_v2_job.reporting.name
         BQ_LOCATION         = var.bq_location
         RAW_DATASET         = local.raw_dataset
         DBT_DATASET         = local.dbt_dataset
