@@ -11,6 +11,7 @@ from config import (
     CUTOFF_DATE,
     DEFAULT_ARGS,
     DEMO_END_DATE,
+    GCP_PROJECT,
 )
 
 
@@ -21,7 +22,7 @@ def dbt_task(task_id, command):
 
     return CloudRunExecuteJobOperator(
         task_id=task_id,
-        project_id=os.environ["GCP_PROJECT"],
+        project_id=GCP_PROJECT,
         region=os.environ["DBT_REGION"],
         job_name=os.environ["DBT_JOB"],
         overrides={
@@ -35,7 +36,7 @@ def dbt_task(task_id, command):
 
 
 with DAG(
-    "run_dbt",
+    task_id="run_dbt",
     schedule="@daily",
     start_date=CUTOFF_DATE,
     end_date=DEMO_END_DATE,
