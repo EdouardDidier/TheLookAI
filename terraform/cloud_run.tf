@@ -46,6 +46,50 @@ resource "google_cloud_run_v2_job_iam_member" "orchestrator_runs_dbt" {
   member   = "serviceAccount:${google_service_account.sa["orchestrator"].email}"
 }
 
+# Define Reporting environment
+resource "google_cloud_run_v2_job" "reporting" {
+  name                = "thelook-reporting"
+  location            = var.region
+  deletion_protection = false
+
+  template {
+    template {
+      service_account = google_service_account.sa["reporting"].email
+      max_retries     = 1
+      timeout         = "3600s"
+
+      containers {
+        image = "${local.registry}/reporting:${var.image_tag}"
+
+        resources {
+          limits = { cpu = "2", memory = "4Gi" }
+        }
+
+        dynamic "env" {
+          for_each = merge(local.common_env, var.reporting_env)
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [template[0].template[0].containers[0].image]
+  }
+
+  depends_on = [google_project_service.enabled]
+}
+
+resource "google_cloud_run_v2_job_iam_member" "orchestrator_runs_reporting" {
+  name     = google_cloud_run_v2_job.reporting.name
+  location = google_cloud_run_v2_job.reporting.location
+  role     = "roles/run.developer"
+  member   = "serviceAccount:${google_service_account.sa["orchestrator"].email}"
+}
+
 # Define Streamlit environment
 resource "google_cloud_run_v2_service" "streamlit" {
   name                = "thelook-streamlit"
