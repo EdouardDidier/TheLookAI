@@ -225,7 +225,9 @@ __marimo__/
 # --- project ---
 *.json
 !contracts/*.json
-profiles.yml
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
 logs/
 
 example_review.md
@@ -238,7 +240,9 @@ airflow/data
 airflow/logs
 
 # DBT
-dbt/target/
-dbt/dbt_packages/
-dbt/logs/
 dbt/.user.yml
+
+# Terraform
+.terraform/
+*.tfstate*
+terraform.tfvars
