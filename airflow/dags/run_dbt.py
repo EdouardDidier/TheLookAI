@@ -36,7 +36,7 @@ def dbt_task(task_id, command):
 
 
 with DAG(
-    task_id="run_dbt",
+    dag_id="run_dbt",
     schedule="@daily",
     start_date=CUTOFF_DATE,
     end_date=DEMO_END_DATE,
