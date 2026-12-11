@@ -9,7 +9,7 @@ Final project of the Le Wagon Data Engineering bootcamp (2026).
 
 ![Dashboard overview](docs/images/dashboard-overview.png)
 
-<!-- ![Weekly AI review](docs/images/weekly-review.png) -->
+![Weekly AI review](docs/images/weekly-review.png)
 
 ## What it does
 
