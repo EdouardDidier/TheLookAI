@@ -1,4 +1,4 @@
-# TheLook Data Platform
+# TheLookAI
 
 An end-to-end data platform on Google Cloud for a fictional e-commerce store. It ingests orders,
 users and web events every day, models them into weekly business KPIs with dbt, and every Monday
