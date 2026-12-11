@@ -3,7 +3,9 @@ resource "google_bigquery_dataset" "raw" {
   dataset_id = var.raw_dataset
   location   = var.bq_location
 
-  lifecycle { prevent_destroy = true }
+  # Off by default: destroy fails while the dataset has tables. See README, Clean up.
+  delete_contents_on_destroy = var.delete_data_on_destroy
+
   depends_on = [google_project_service.enabled]
 }
 
@@ -11,7 +13,9 @@ resource "google_bigquery_dataset" "analytics" {
   dataset_id = var.analytics_dataset
   location   = var.bq_location
 
-  lifecycle { prevent_destroy = true }
+  # Off by default: destroy fails while the dataset has tables. See README, Clean up.
+  delete_contents_on_destroy = var.delete_data_on_destroy
+
   depends_on = [google_project_service.enabled]
 }
 
@@ -19,7 +23,9 @@ resource "google_bigquery_dataset" "reports" {
   dataset_id = var.reports_dataset
   location   = var.bq_location
 
-  lifecycle { prevent_destroy = true }
+  # Off by default: destroy fails while the dataset has tables. See README, Clean up.
+  delete_contents_on_destroy = var.delete_data_on_destroy
+
   depends_on = [google_project_service.enabled]
 }
 

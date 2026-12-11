@@ -167,6 +167,35 @@ The state bucket is created with `gcloud` rather than Terraform because Terrafor
 can store any state. The BigQuery dataset names have defaults in `terraform/variables.tf` and can be
 overridden in `terraform.tfvars`; Terraform passes them to every job as environment variables.
 
+### Cleaning up
+
+Composer is billed while it runs, so tear the deployment down when you are done. This deletes all
+the data in BigQuery. The enabled APIs are left as they are.
+
+```bash
+cd terraform
+
+# 1. Note the Composer bucket (DAGs and the Parquet extracts): Composer does not delete it
+COMPOSER_BUCKET=$(terraform output -raw composer_dags_prefix | sed 's|/dags$||')
+
+# 2. Allow Terraform to delete the BigQuery datasets with their tables
+terraform apply -var delete_data_on_destroy=true \
+  -target=google_bigquery_dataset.raw \
+  -target=google_bigquery_dataset.analytics \
+  -target=google_bigquery_dataset.reports
+
+# 3. Delete everything Terraform created: Composer, Cloud Run, datasets, registry and images, IAM
+terraform destroy -var delete_data_on_destroy=true
+
+# 4. Delete what Terraform does not manage: the Composer bucket and the state bucket
+gcloud storage rm --recursive "$COMPOSER_BUCKET"
+gcloud storage rm --recursive gs://$PROJECT_ID-tfstate
+```
+
+Step 2 is needed because `terraform destroy` uses the settings saved in the state, so the switch has
+to be applied before the destroy. Without it, the destroy stops at the first dataset that has
+tables: that protects the data from an accidental destroy.
+
 ## Running locally
 
 ```bash

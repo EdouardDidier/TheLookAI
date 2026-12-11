@@ -35,3 +35,9 @@ variable "reports_dataset" {
   type        = string
   default     = "reports"
 }
+
+variable "delete_data_on_destroy" {
+  description = "Let terraform destroy delete the BigQuery datasets with their tables. Keep false except to tear down"
+  type        = bool
+  default     = false
+}
