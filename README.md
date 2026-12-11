@@ -121,19 +121,30 @@ and year-ago value. The full definitions are in [contracts/kpi_weekly.md](contra
 
 ## Deploying to GCP
 
-Prerequisites: a GCP project, the `gcloud` CLI, Terraform 1.9 or later, Docker, and a GCS bucket for
-the Terraform state (see `terraform/versions.tf`).
+Prerequisites: a GCP project with billing enabled, the `gcloud` CLI, Terraform 1.9 or later, and
+Docker.
 
 ```bash
+PROJECT_ID=<project_id>
+
+# 0. Bootstrap: credentials, the APIs Terraform needs to enable the others, and the state bucket
+gcloud auth login
+gcloud auth application-default login      # credentials used by Terraform
+gcloud config set project $PROJECT_ID
+gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com
+gcloud storage buckets create gs://$PROJECT_ID-tfstate --location=US --uniform-bucket-level-access
+gcloud storage buckets update gs://$PROJECT_ID-tfstate --versioning
+
 cd terraform
 cp terraform.tfvars.example terraform.tfvars      # set project, region, Composer image
-terraform init
+cp backend.hcl.example backend.hcl                # set the state bucket created above
+terraform init -backend-config=backend.hcl
 
 # 1. Create the image registry first, so the images can be pushed
 terraform apply -target=google_artifact_registry_repository.images
 
 # 2. Build and push the three images
-REGISTRY=<region>-docker.pkg.dev/<project>/thelook
+REGISTRY=<region>-docker.pkg.dev/$PROJECT_ID/thelook
 gcloud auth configure-docker <region>-docker.pkg.dev
 docker build -t $REGISTRY/dbt:latest       --target dbt ../dbt       && docker push $REGISTRY/dbt:latest
 docker build -t $REGISTRY/reporting:latest ../reporting              && docker push $REGISTRY/reporting:latest
@@ -148,6 +159,10 @@ gcloud storage cp ../airflow/dags/*.py "$(terraform output -raw composer_dags_pr
 
 The Streamlit service URL is shown in the Cloud Run console. The service is public (no
 authentication).
+
+The state bucket is created with `gcloud` rather than Terraform because Terraform needs it before it
+can store any state. The BigQuery dataset names have defaults in `terraform/variables.tf` and can be
+overridden in `terraform.tfvars`.
 
 ## Running locally
 
