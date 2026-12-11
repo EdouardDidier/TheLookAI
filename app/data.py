@@ -5,7 +5,8 @@ so switching pages is instant. Pages never talk to BigQuery directly.
 
 Configuration (environment variables):
     APP_DATASET        dataset of the dbt marts (default: analytics)
-    APP_REPORTS_TABLE  LLM review table (default: thelook-dp-2611.reports.llm_business_review)
+    REPORTS_DATASET    dataset of the LLM reviews (default: reports)
+    APP_REPORTS_TABLE  LLM review table (default: <GCP_PROJECT>.<REPORTS_DATASET>.llm_business_review)
 
 If a table doesn't exist yet, a function returns None: the page shows a clear
 message instead of a traceback. Other BigQuery errors are raised and turned into
@@ -22,13 +23,14 @@ from google.cloud import bigquery
 
 PROJECT = os.getenv("GCP_PROJECT", "thelook-dp-2611")
 DATASET = os.getenv("APP_DATASET", "analytics")
+REPORTS_DATASET = os.getenv("REPORTS_DATASET", "reports")
 
 KPI_TABLE_NAME = "mart_kpi_weekly"
 CATEGORY_TABLE_NAME = "mart_category_weekly"
 FUNNEL_TABLE_NAME = "fct_funnel_daily"
 CHANNEL_TABLE_NAME = "mart_channel_weekly"
 REPORTS_TABLE_ID = os.getenv(
-    "APP_REPORTS_TABLE", f"{PROJECT}.reports.llm_business_review"
+    "APP_REPORTS_TABLE", f"{PROJECT}.{REPORTS_DATASET}.llm_business_review"
 )
 
 KPI_TABLE = f"`{PROJECT}.{DATASET}.{KPI_TABLE_NAME}`"

@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 from google.cloud import bigquery
 
 PROJECT_ID = os.environ.get("GCP_PROJECT", "thelook-dp-2611")
-DATASET = "reports"
+DATASET = os.environ.get("REPORTS_DATASET", "reports")
 TABLE = "llm_business_review"
 TABLE_ID = f"{PROJECT_ID}.{DATASET}.{TABLE}"
 LOCATION = os.environ.get("BQ_LOCATION", "US")  # must match your other datasets

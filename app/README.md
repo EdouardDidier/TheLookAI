@@ -24,7 +24,8 @@ navigation bar and the sidebar (week selector shared by every page through
 | Variable | Default | Purpose |
 |---|---|---|
 | `APP_DATASET` | `analytics` | dataset of the dbt marts |
-| `APP_REPORTS_TABLE` | `thelook-dp-2611.reports.llm_business_review` | LLM review table |
+| `REPORTS_DATASET` | `reports` | dataset of the LLM reviews |
+| `APP_REPORTS_TABLE` | `<GCP_PROJECT>.<REPORTS_DATASET>.llm_business_review` | LLM review table (overrides the two above) |
 
 No credentials file: on the VM, the BigQuery client uses the VM's service account.
 

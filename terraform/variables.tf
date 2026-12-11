@@ -31,7 +31,7 @@ variable "analytics_dataset" {
 }
 
 variable "reports_dataset" {
-  description = "BigQuery dataset for the weekly reviews. reporting/store.py and the app (APP_REPORTS_TABLE) also expect 'reports'"
+  description = "BigQuery dataset for the weekly reviews"
   type        = string
   default     = "reports"
 }
