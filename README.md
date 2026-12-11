@@ -7,12 +7,9 @@ data. Everything is shown in a Streamlit dashboard and deployed with Terraform.
 
 Final project of the Le Wagon Data Engineering bootcamp (2026).
 
-<!--
-  Screenshot placeholders: add the files to docs/images/ and remove the comment markers.
-
 ![Dashboard overview](docs/images/dashboard-overview.png)
-![Weekly AI review](docs/images/weekly-review.png)
--->
+
+<!-- ![Weekly AI review](docs/images/weekly-review.png) -->
 
 ## What it does
 
@@ -126,26 +123,32 @@ Docker.
 
 ```bash
 PROJECT_ID=<project_id>
+REGION=us-east1               # Composer, Cloud Run and Artifact Registry
+BQ_LOCATION=US                # BigQuery datasets and the Terraform state bucket
 
 # 0. Bootstrap: credentials, the APIs Terraform needs to enable the others, and the state bucket
 gcloud auth login
 gcloud auth application-default login      # credentials used by Terraform
 gcloud config set project $PROJECT_ID
 gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com
-gcloud storage buckets create gs://$PROJECT_ID-tfstate --location=US --uniform-bucket-level-access
+gcloud storage buckets create gs://$PROJECT_ID-tfstate --location=$BQ_LOCATION --uniform-bucket-level-access
 gcloud storage buckets update gs://$PROJECT_ID-tfstate --versioning
 
 cd terraform
-cp terraform.tfvars.example terraform.tfvars      # set project, region, Composer image
-cp backend.hcl.example backend.hcl                # set the state bucket created above
+# Fill in terraform.tfvars from the variables above, then check the Composer image and Gemini model
+sed -e "s|^project_id .*|project_id  = \"$PROJECT_ID\"|" \
+    -e "s|^region .*|region      = \"$REGION\"|" \
+    -e "s|^bq_location .*|bq_location = \"$BQ_LOCATION\"|" \
+    terraform.tfvars.example > terraform.tfvars
+sed "s|<project_id>|$PROJECT_ID|" backend.hcl.example > backend.hcl
 terraform init -backend-config=backend.hcl
 
 # 1. Create the image registry first, so the images can be pushed
 terraform apply -target=google_artifact_registry_repository.images
 
 # 2. Build and push the three images
-REGISTRY=<region>-docker.pkg.dev/$PROJECT_ID/thelook
-gcloud auth configure-docker <region>-docker.pkg.dev
+REGISTRY=$REGION-docker.pkg.dev/$PROJECT_ID/thelook
+gcloud auth configure-docker $REGION-docker.pkg.dev
 docker build -t $REGISTRY/dbt:latest       --target dbt ../dbt       && docker push $REGISTRY/dbt:latest
 docker build -t $REGISTRY/reporting:latest ../reporting              && docker push $REGISTRY/reporting:latest
 docker build -t $REGISTRY/streamlit:latest ../app                    && docker push $REGISTRY/streamlit:latest
@@ -162,7 +165,7 @@ authentication).
 
 The state bucket is created with `gcloud` rather than Terraform because Terraform needs it before it
 can store any state. The BigQuery dataset names have defaults in `terraform/variables.tf` and can be
-overridden in `terraform.tfvars`.
+overridden in `terraform.tfvars`; Terraform passes them to every job as environment variables.
 
 ## Running locally
 
