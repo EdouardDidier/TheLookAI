@@ -127,3 +127,7 @@ resource "google_cloud_run_v2_service" "streamlit" {
 
   depends_on = [google_project_service.enabled]
 }
+
+output "streamlit_url" {
+  value = google_cloud_run_v2_service.streamlit.uri
+}
