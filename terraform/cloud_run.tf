@@ -3,9 +3,9 @@ locals {
 
   common_env = {
     GCP_PROJECT = var.project_id
-    RAW_DATASET = local.raw_dataset
-    DBT_DATASET = local.dbt_dataset
-    BQ_LOCATION = local.bq_location
+    RAW_DATASET = var.raw_dataset
+    DBT_DATASET = var.analytics_dataset
+    BQ_LOCATION = var.bq_location
   }
 }
 

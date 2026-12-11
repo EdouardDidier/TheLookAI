@@ -1,13 +1,6 @@
-locals {
-  raw_dataset = "raw_thelook"
-  dbt_dataset = "analytics"
-  llm_dataset = "reports"
-  bq_location = "US"
-}
-
 # Define datsets
 resource "google_bigquery_dataset" "raw" {
-  dataset_id = local.raw_dataset
+  dataset_id = var.raw_dataset
   location   = var.bq_location
 
   lifecycle { prevent_destroy = true }
@@ -15,7 +8,7 @@ resource "google_bigquery_dataset" "raw" {
 }
 
 resource "google_bigquery_dataset" "analytics" {
-  dataset_id = local.dbt_dataset
+  dataset_id = var.analytics_dataset
   location   = var.bq_location
 
   lifecycle { prevent_destroy = true }
@@ -23,7 +16,7 @@ resource "google_bigquery_dataset" "analytics" {
 }
 
 resource "google_bigquery_dataset" "reports" {
-  dataset_id = local.llm_dataset
+  dataset_id = var.reports_dataset
   location   = var.bq_location
 
   lifecycle { prevent_destroy = true }

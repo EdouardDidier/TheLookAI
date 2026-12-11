@@ -31,8 +31,8 @@ resource "google_composer_environment" "airflow" {
         DBT_JOB     = google_cloud_run_v2_job.dbt.name
         REPORT_JOB  = google_cloud_run_v2_job.reporting.name
         BQ_LOCATION         = var.bq_location
-        RAW_DATASET         = local.raw_dataset
-        DBT_DATASET         = local.dbt_dataset
+        RAW_DATASET         = var.raw_dataset
+        DBT_DATASET         = var.analytics_dataset
         SOURCE_PROJECT      = "bigquery-public-data"
         SOURCE_DATASET      = "thelook_ecommerce"
         SOURCE_LOCATION     = "US"
