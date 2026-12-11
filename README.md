@@ -7,12 +7,9 @@ data. Everything is shown in a Streamlit dashboard and deployed with Terraform.
 
 Final project of the Le Wagon Data Engineering bootcamp (2026).
 
-<!--
-  Screenshot placeholders: add the files to docs/images/ and remove the comment markers.
-
 ![Dashboard overview](docs/images/dashboard-overview.png)
+
 ![Weekly AI review](docs/images/weekly-review.png)
--->
 
 ## What it does
 
@@ -121,20 +118,37 @@ and year-ago value. The full definitions are in [contracts/kpi_weekly.md](contra
 
 ## Deploying to GCP
 
-Prerequisites: a GCP project, the `gcloud` CLI, Terraform 1.9 or later, Docker, and a GCS bucket for
-the Terraform state (see `terraform/versions.tf`).
+Prerequisites: a GCP project with billing enabled, the `gcloud` CLI, Terraform 1.9 or later, and
+Docker.
 
 ```bash
+PROJECT_ID=<project_id>
+REGION=us-east1               # Composer, Cloud Run and Artifact Registry
+BQ_LOCATION=US                # BigQuery datasets and the Terraform state bucket
+
+# 0. Bootstrap: credentials, the APIs Terraform needs to enable the others, and the state bucket
+gcloud auth login
+gcloud auth application-default login      # credentials used by Terraform
+gcloud config set project $PROJECT_ID
+gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com
+gcloud storage buckets create gs://$PROJECT_ID-tfstate --location=$BQ_LOCATION --uniform-bucket-level-access
+gcloud storage buckets update gs://$PROJECT_ID-tfstate --versioning
+
 cd terraform
-cp terraform.tfvars.example terraform.tfvars      # set project, region, Composer image
-terraform init
+# Fill in terraform.tfvars from the variables above, then check the Composer image and Gemini model
+sed -e "s|^project_id .*|project_id  = \"$PROJECT_ID\"|" \
+    -e "s|^region .*|region      = \"$REGION\"|" \
+    -e "s|^bq_location .*|bq_location = \"$BQ_LOCATION\"|" \
+    terraform.tfvars.example > terraform.tfvars
+sed "s|<project_id>|$PROJECT_ID|" backend.hcl.example > backend.hcl
+terraform init -backend-config=backend.hcl
 
 # 1. Create the image registry first, so the images can be pushed
 terraform apply -target=google_artifact_registry_repository.images
 
 # 2. Build and push the three images
-REGISTRY=<region>-docker.pkg.dev/<project>/thelook
-gcloud auth configure-docker <region>-docker.pkg.dev
+REGISTRY=$REGION-docker.pkg.dev/$PROJECT_ID/thelook
+gcloud auth configure-docker $REGION-docker.pkg.dev
 docker build -t $REGISTRY/dbt:latest       --target dbt ../dbt       && docker push $REGISTRY/dbt:latest
 docker build -t $REGISTRY/reporting:latest ../reporting              && docker push $REGISTRY/reporting:latest
 docker build -t $REGISTRY/streamlit:latest ../app                    && docker push $REGISTRY/streamlit:latest
@@ -148,6 +162,39 @@ gcloud storage cp ../airflow/dags/*.py "$(terraform output -raw composer_dags_pr
 
 The Streamlit service URL is shown in the Cloud Run console. The service is public (no
 authentication).
+
+The state bucket is created with `gcloud` rather than Terraform because Terraform needs it before it
+can store any state. The BigQuery dataset names have defaults in `terraform/variables.tf` and can be
+overridden in `terraform.tfvars`; Terraform passes them to every job as environment variables.
+
+### Cleaning up
+
+Composer is billed while it runs, so tear the deployment down when you are done. This deletes all
+the data in BigQuery. The enabled APIs are left as they are.
+
+```bash
+cd terraform
+
+# 1. Note the Composer bucket (DAGs and the Parquet extracts): Composer does not delete it
+COMPOSER_BUCKET=$(terraform output -raw composer_dags_prefix | sed 's|/dags$||')
+
+# 2. Allow Terraform to delete the BigQuery datasets with their tables
+terraform apply -var delete_data_on_destroy=true \
+  -target=google_bigquery_dataset.raw \
+  -target=google_bigquery_dataset.analytics \
+  -target=google_bigquery_dataset.reports
+
+# 3. Delete everything Terraform created: Composer, Cloud Run, datasets, registry and images, IAM
+terraform destroy -var delete_data_on_destroy=true
+
+# 4. Delete what Terraform does not manage: the Composer bucket and the state bucket
+gcloud storage rm --recursive "$COMPOSER_BUCKET"
+gcloud storage rm --recursive gs://$PROJECT_ID-tfstate
+```
+
+Step 2 is needed because `terraform destroy` uses the settings saved in the state, so the switch has
+to be applied before the destroy. Without it, the destroy stops at the first dataset that has
+tables: that protects the data from an accidental destroy.
 
 ## Running locally
 

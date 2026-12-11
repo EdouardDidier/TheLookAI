@@ -8,10 +8,8 @@ terraform {
     }
   }
 
-  backend "gcs" {
-    bucket = "thelook-dp-2611-tfstate"
-    prefix = "thelook/prod"
-  }
+  # Bucket and prefix are set at init time: terraform init -backend-config=backend.hcl
+  backend "gcs" {}
 }
 
 provider "google" {

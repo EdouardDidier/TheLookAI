@@ -2,10 +2,11 @@ locals {
   registry = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}"
 
   common_env = {
-    GCP_PROJECT = var.project_id
-    RAW_DATASET = local.raw_dataset
-    DBT_DATASET = local.dbt_dataset
-    BQ_LOCATION = local.bq_location
+    GCP_PROJECT     = var.project_id
+    RAW_DATASET     = var.raw_dataset
+    DBT_DATASET     = var.analytics_dataset
+    BQ_LOCATION     = var.bq_location
+    REPORTS_DATASET = var.reports_dataset
   }
 }
 
@@ -115,7 +116,7 @@ resource "google_cloud_run_v2_service" "streamlit" {
       }
 
       dynamic "env" {
-        for_each = local.common_env
+        for_each = merge(local.common_env, { APP_DATASET = var.analytics_dataset })
         content {
           name  = env.key
           value = env.value

@@ -246,3 +246,4 @@ dbt/.user.yml
 .terraform/
 *.tfstate*
 terraform.tfvars
+backend.hcl
