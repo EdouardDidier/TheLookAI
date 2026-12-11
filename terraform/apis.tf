@@ -11,6 +11,7 @@ locals {
     "secretmanager.googleapis.com",
     "composer.googleapis.com",
     "compute.googleapis.com",
+    "aiplatform.googleapis.com",
   ]
 }
 
